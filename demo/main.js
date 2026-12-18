@@ -110,6 +110,9 @@ async function start() {
 			previous = 0;
 			quality.restart();
 			document.body.append(canvas);
+			// Some browsers discard the first presentation from a detached canvas.
+			// Repeat that same frame once when reduced motion stops the regular loop.
+			if (!playing && !document.hidden) raf = requestAnimationFrame(frame);
 			status.remove();
 			label();
 		}

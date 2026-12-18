@@ -333,6 +333,9 @@ try {
 			const backend = await page.$eval( 'canvas', node => node.dataset.backend );
 			assert.equal( backend, gl ? 'WebGL2' : 'WebGPU' );
 			assert.equal( await page.$eval( '#motion', node => node.textContent ), 'Play' );
+			await page.evaluate( () => new Promise( resolve => requestAnimationFrame( () => requestAnimationFrame( () => resolve() ) ) ) );
+			const center = await page.screenshot( { clip: { x: 152, y: 110, width: 336, height: 140 } } );
+			assert.ok( center.length > 2000, name + ' must present a picture before pressing Play' );
 			const orbital = name === 'orbital';
 			assert.equal( await page.$eval( '#credits', el => ! el.hidden ), orbital );
 			const files = await page.evaluate( () => performance.getEntriesByType( 'resource' )

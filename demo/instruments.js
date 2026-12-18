@@ -330,7 +330,7 @@ function display( ctx ) {
 // a transparent speck never replaces the panel depth in the opaque lens pass.
 function dustLayer( panel, camera, lens ) {
 
-	const count = 1560;
+	const count = 720;
 	const geometry = new T.InstancedBufferGeometry();
 	const quad = new T.PlaneGeometry( 2, 2 );
 	geometry.setIndex( quad.index );
@@ -342,7 +342,7 @@ function dustLayer( panel, camera, lens ) {
 	const data = new Float32Array( count * 4 );
 	for ( let i = 0; i < count; i ++ ) {
 
-		data.set( [ ( random() - 0.5 ) * 2.5, ( random() - 0.5 ) * 1.22, 0.019 + 0.25 * random() ** 1.45, random() ], 4 * i );
+		data.set( [ ( random() - 0.5 ) * 2.5, ( random() - 0.5 ) * 1.22, 0.031 + 0.43 * random() ** 0.93, random() ], 4 * i );
 
 	}
 	geometry.setAttribute( 'mote', new T.InstancedBufferAttribute( data, 4 ) );
@@ -360,7 +360,7 @@ function dustLayer( panel, camera, lens ) {
 	const size = vec2( width / 1000, height / 1000 );
 	const footprint = center.z.mul( panel.material.emissiveMap.image.width / ( width / 1000 ) );
 	const light = texture( panel.material.emissiveMap, varying( center.xy.div( size ).add( 0.5 ) ) ).level( varying( log2( footprint ) ) );
-	const tint = light.rgb.mul( panel.material.emissiveIntensity ).mul( varying( mote.w.mul( 15 ).add( 2 ) ) );
+	const tint = light.rgb.mul( panel.material.emissiveIntensity ).mul( varying( mote.w.mul( 24 ).add( 3 ) ) );
 
 	// Same thin-lens radius as LensBlurNode, in full-resolution pixels.
 	const view = modelViewMatrix.mul( vec4( center, 1 ) );
@@ -396,17 +396,14 @@ function dustLayer( panel, camera, lens ) {
 
 }
 
-export async function start() {
+export function meridian( renderer ) {
 
-	const renderer = new T.WebGPURenderer();
-	await renderer.init();
-	renderer.setSize( 1920, 1080, false );
-	document.body.appendChild( renderer.domElement );
+	const density = window.innerWidth < 800 ? .5 : .75;
 	const canvas = document.createElement( 'canvas' );
-	canvas.width = width * 1.5;
-	canvas.height = height * 1.5;
+	canvas.width = width * density;
+	canvas.height = Math.round( height * density );
 	const ctx = canvas.getContext( '2d', { alpha: false } );
-	ctx.scale( 1.5, 1.5 );
+	ctx.scale( density, density );
 	const paint = display( ctx );
 	const map = new T.CanvasTexture( canvas );
 	map.colorSpace = T.SRGBColorSpace;
@@ -426,13 +423,13 @@ export async function start() {
 	scene.add( key, rim );
 	const camera = new T.PerspectiveCamera( 30, 16 / 9, 0.1, 12 );
 	camera.position.z = 3.05;
-	camera.setFocalLength( 58 );
+	camera.setFocalLength( 66 );
 	// Leave space below the near dial without tilting the optical axis.
-	camera.setViewOffset( 1920, 1080, 0, 90, 1920, 1080 );
+	camera.setViewOffset( 1920, 1080, 0, 116, 1920, 1080 );
 	const source = pass( scene, camera, { samples: 0 } );
 	const lens = lensBlur( source.getTextureNode(), source.getViewZNode(), camera, {
-		worldScale: 0.43, fStop: 1.4, bladeCount: 6, bladeCurvature: 0,
-		halfResolution: false, resolutionScale: 1, kernelRadius: 16
+		worldScale: 0.43, fStop: 1, bladeCount: 6, bladeCurvature: 0,
+		halfResolution: true, kernelRadius: 5
 	} );
 	const pipeline = new T.RenderPipeline( renderer );
 	// The camera and glass stay fixed. The view is 13 degrees above the display.
@@ -445,20 +442,23 @@ export async function start() {
 	const nearFocus = camera.position.z - 0.89;
 	const farFocus = camera.position.z + 0.72;
 
-	function draw( phase ) {
+	// Keep the displays moving at 20 Hz while the lens and dust run every frame.
+	let painted = -Infinity;
+	function draw( phase, elapsed ) {
 
-		const t = phase * turn;
-		paint( t );
+		const t = phase * turn * 179 / 480;
+		if ( elapsed - painted >= 50 ) {
+
+			paint( t );
+			map.needsUpdate = true;
+			painted = elapsed;
+
+		}
 		dust.time.value = t;
-		map.needsUpdate = true;
-		lens.focusDistance.value = T.MathUtils.lerp( nearFocus, farFocus, 0.5 - 0.5 * cos( t ) );
+		lens.focusDistance.value = T.MathUtils.lerp( nearFocus, farFocus, 0.5 - 0.5 * cos( phase * PI ) );
 		pipeline.render();
 
 	}
-
-	const startTime = performance.now();
-	if ( window.matchMedia( '(prefers-reduced-motion: reduce)' ).matches ) draw( 0.15 );
-	else renderer.setAnimationLoop( () => draw( ( performance.now() - startTime ) % 16000 / 16000 ) );
-	return draw;
+	return { draw, lens, duration: 5000 };
 
 }

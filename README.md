@@ -2,7 +2,7 @@
 
 **[Try the interactive demo](https://cine-dof-demo-e04831db44.aaronglemke.workers.dev/24b0e1b7054514dd7d3cdd68ebf72a2518ce64cd/)** · [Watch the Meridian focus pull](https://cine-dof-demo-e04831db44.aaronglemke.workers.dev/24b0e1b7054514dd7d3cdd68ebf72a2518ce64cd/instruments.html) · [Install](#install)
 
-Cinematic depth of field for Three.js. Click a gear to pull focus, drag to orbit, or change the aperture to see round, polygonal and anamorphic bokeh. The demo runs in your browser.
+Cinematic depth of field for Three.js. Try four real-time scenes with moving highlights, focus pulls and shaped bokeh. Pause the animation and toggle depth of field to compare the same frame.
 
 [![A narrow band of focus crosses the illuminated dials in Meridian](demo/preview.jpg)](https://cine-dof-demo-e04831db44.aaronglemke.workers.dev/24b0e1b7054514dd7d3cdd68ebf72a2518ce64cd/instruments.html)
 
@@ -105,7 +105,7 @@ Auto can step down further to 360,000 or 200,000 pixels. Locking Low from either
 
 ## Recovering from graphics loss
 
-The demo rebuilds its renderer, scene and passes after a WebGL context loss or a WebGPU device loss. It checks the original scene view before restoring the camera, keeps one settings panel and retries with WebGL 2 if needed. The demo pauses its render loop when the tab is hidden. When integrating the node into your own app, handle device loss in the code that owns the renderer. Recreate GPU-generated textures along with the scene pass and blur node, then restart quality sampling after presenting a valid frame.
+The reel offers a reload after graphics device loss and pauses rendering while the tab is hidden. When integrating the node, let the host application own recovery. Recreate GPU-generated textures along with the scene pass and blur node, then restart quality sampling after presenting a valid frame. The browser tests include a separate recovery fixture that restores its camera and controls across simulated device losses.
 
 ## Limits
 
@@ -113,11 +113,11 @@ This multi-pass effect trades GPU time and memory for aperture shape and foregro
 
 ## Try the demo
 
-Use Node.js 22 and a recent Chrome with GPU acceleration. From a checkout, run `npm ci`, then `npm run demo` and open the printed loopback address. The clockwork and lights are generated locally. A 12-second focus pull moves from the enamel dial to the nearest brass gear, back to the dial and then to the rear copper gear. Reduced motion disables automatic focus and orbit at startup. Click a surface to focus or drag to orbit. Either action pauses automatic movement. On narrow screens expand Settings to see the controls.
+Use Node.js 22 and a recent Chrome with GPU acceleration. From a checkout, run `npm ci`, then `npm run demo` and open the printed loopback address. All four shots are generated in your browser. Tidal opens with ribbons of light. Meridian pulls focus across an animated glass panel. Orbital uses a procedural flight helmet, and Afterglow animates 11,844 fibers on the GPU. No model downloads are required.
 
-Select **View Meridian** to watch the aperture effect on an animated instrument panel. Meridian renders at 1920 × 1080 with a high sample count. Try Clockwork first on slower devices.
+Auto targets 30 fps and adjusts the drawing buffer up to 1920 × 1080. The readout shows the backend, actual buffer dimensions and frame rate. The live shots use a half-resolution blur with a kernel radius of five. Low, Medium and High lock the resolution budget. The aperture toggle closes the lens for a sharp comparison. Reduced motion starts each scene paused.
 
-The demo checks whether the canvas can display a known color and tries WebGL 2 if WebGPU presentation fails. Host applications own their renderer selection. Run `npm test` for quality, lifecycle and GPU tests. The browser suite requires both backends and Chrome. Set `CHROME` to its executable if necessary, and set `VISIBLE=1` for a windowed session.
+Run `npm test` for quality, lifecycle and GPU tests. The browser suite requires both backends and Chrome. Set `CHROME` to its executable if necessary, and set `VISIBLE=1` for a windowed session.
 
 ## License
 

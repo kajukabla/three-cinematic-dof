@@ -105,7 +105,7 @@ try {
 			};
 
 		} );
-		await page.goto( base );
+		await page.goto( base + '/test/clockwork.html' );
 		await page.waitForFunction( () => ! document.getElementById( 'status' ) );
 		await wait( 1500 );
 		let canvas = await page.waitForSelector( 'body > canvas' );
@@ -323,6 +323,25 @@ try {
 		const image = await page.screenshot();
 		assert.ok( image.length > 80000, 'portrait image must include rendered content' );
 		console.log( gl ? 'WebGL2' : 'WebGPU', { initial, low, medium, high, portrait: [ w, h ] } );
+		// The interactive reel uses the same package and quality controller.
+		await page.setViewport( { width: 640, height: 360, deviceScaleFactor: 1 } );
+		await page.emulateMediaFeatures( [ { name: 'prefers-reduced-motion', value: 'reduce' } ] );
+		for ( const name of [ 'tidal', 'meridian', 'orbital', 'afterglow' ] ) {
+
+			await page.goto( name === 'tidal' ? base : base + '/?scene=' + name );
+			await page.waitForSelector( 'canvas[data-scene="' + name + '"]' );
+			const backend = await page.$eval( 'canvas', node => node.dataset.backend );
+			assert.equal( backend, gl ? 'WebGL2' : 'WebGPU' );
+			assert.equal( await page.$eval( '#motion', node => node.textContent ), 'Play' );
+			await page.select( '#quality', 'low' );
+			await page.waitForFunction( () => document.querySelector( 'canvas' ).width === 409 );
+			await page.click( '#effect' );
+			await page.waitForSelector( '#effect[aria-pressed="false"]' );
+			await page.select( '#quality', 'auto' );
+			await page.waitForFunction( () => document.querySelector( 'canvas' ).width === 640 );
+			console.log( backend, name, 'reduced motion, quality and aperture controls' );
+
+		}
 		await page.close();
 
 	}

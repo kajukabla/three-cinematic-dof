@@ -176,6 +176,25 @@
 					min-width: 50px;
 				}
 			}
+			#credits {
+				position: fixed;
+				z-index: 2;
+				top: 58px;
+				left: 3vw;
+				font-size: 12px;
+				text-shadow: 0 1px 4px black;
+			}
+			#credits summary { cursor: pointer; color: #e0e6ef; }
+			#credits[open] {
+				width: min(340px, 92vw);
+				background: #07101bf2;
+				padding: 14px;
+				border-radius: 8px;
+				line-height: 1.6;
+			}
+			#credits a { padding: 0; text-decoration: underline; color: #ffca93; }
+			#credits p { margin: 10px 0 0; }
+			@media (max-height: 480px) { #credits { top: 32px; } }
 		</style>
 		<script type="importmap">
 			{
@@ -192,6 +211,14 @@
 	</head>
 	<body>
 		<header><strong>Lens Blur</strong><output id="stats"></output></header>
+		<details id="credits" hidden>
+			<summary>Model credits</summary>
+			<p><a href="https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/DamagedHelmet">Damaged Helmet</a><br>
+			Original © 2016 theblueturtle_ · <a href="https://creativecommons.org/licenses/by-nc/4.0/">CC BY-NC 4.0</a><br>
+			glTF rebuild © 2018 ctxwing · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a></p>
+			<p>Adapted material filtering and lighting for this noncommercial demo.</p>
+			<p><a href="https://polyhaven.com/a/moonless_golf">Moonless Golf</a> · Greg Zaal, Poly Haven · CC0</p>
+		</details>
 		<div id="status" role="status">Loading scene…</div>
 		<footer>
 			<nav aria-label="Scenes">

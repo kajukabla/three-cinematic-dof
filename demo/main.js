@@ -3,7 +3,11 @@ import { LensQuality } from 'cine-dof-three/quality';
 import { tidal } from './tidal.js';
 import { meridian } from './instruments.js';
 import { afterglow } from './afterglow.js';
-import { orbital } from './orbital.js';
+// Load the model decoders only for Orbital.
+async function orbital(renderer) {
+	const module = await import('./orbital.js');
+	return module.orbital(renderer);
+}
 
 const scenes = { tidal, meridian, orbital, afterglow };
 const requested = new URLSearchParams(location.search).get('scene');
@@ -18,6 +22,11 @@ const motion = document.querySelector('#motion'),
 	mode = document.querySelector('#quality');
 let playing = !matchMedia('(prefers-reduced-motion: reduce)').matches;
 motion.textContent = playing ? 'Pause' : 'Play';
+
+if (name === 'orbital') {
+	document.querySelector('#credits').hidden = false;
+	status.textContent = 'Loading Damaged Helmet…';
+}
 
 async function start() {
 	const renderer = new WebGPURenderer();
@@ -44,7 +53,7 @@ async function start() {
 		quality.applyTo(renderer);
 	}
 	size();
-	const { draw, lens, duration } = scenes[name](renderer);
+	const { draw, lens, duration } = await scenes[name](renderer);
 	lens.layoutHeight = 1080;
 	const stop = lens.fStop.value;
 	let previous = 0,
@@ -129,6 +138,8 @@ async function start() {
 	wake();
 }
 start().catch((error) => {
-	status.textContent = 'Unable to start this scene. Check GPU acceleration and reload.';
+	status.textContent = name === 'orbital'
+		? 'Orbital could not load. Check your connection and GPU acceleration, then reload.'
+		: 'Unable to start this scene. Check GPU acceleration and reload.';
 	console.error(error);
 });

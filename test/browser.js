@@ -333,6 +333,12 @@ try {
 			const backend = await page.$eval( 'canvas', node => node.dataset.backend );
 			assert.equal( backend, gl ? 'WebGL2' : 'WebGPU' );
 			assert.equal( await page.$eval( '#motion', node => node.textContent ), 'Play' );
+			const orbital = name === 'orbital';
+			assert.equal( await page.$eval( '#credits', el => ! el.hidden ), orbital );
+			const files = await page.evaluate( () => performance.getEntriesByType( 'resource' )
+				.map( entry => entry.name ).filter( url => url.includes( '/demo/assets/' ) ) );
+			assert.equal( files.some( file => file.endsWith( '/DamagedHelmet.gltf' ) ), orbital );
+			assert.equal( files.some( file => file.endsWith( '/moonless_golf_1k.hdr' ) ), orbital );
 			await page.select( '#quality', 'low' );
 			await page.waitForFunction( () => document.querySelector( 'canvas' ).width === 409 );
 			await page.click( '#effect' );

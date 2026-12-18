@@ -113,7 +113,7 @@ This multi-pass effect trades GPU time and memory for aperture shape and foregro
 
 ## Try the demo
 
-Use Node.js 22 and a recent Chrome with GPU acceleration. From a checkout, run `npm ci`, then `npm run demo` and open the printed loopback address. All four shots are generated in your browser. Tidal opens with ribbons of light. Meridian pulls focus across an animated glass panel. Orbital uses a procedural flight helmet, and Afterglow animates 11,844 fibers on the GPU. No model downloads are required.
+Use Node.js 22 and a recent Chrome with GPU acceleration. From a checkout, run `npm ci`, then `npm run demo` and open the printed loopback address. All four shots are generated in your browser. Tidal opens with ribbons of light. Meridian pulls focus across an animated glass panel. [Orbital](https://cine-dof-demo-e04831db44.aaronglemke.workers.dev/24b0e1b7054514dd7d3cdd68ebf72a2518ce64cd/?scene=orbital) pulls focus from Damaged Helmet to the distant horizon. Afterglow animates 11,844 fibers on the GPU. Only Orbital loads external assets (about 5.4 MB). A local checkout uses the upstream files unless you place them in `demo/assets/`.
 
 Auto targets 30 fps and adjusts the drawing buffer up to 1920 × 1080. The readout shows the backend, actual buffer dimensions and frame rate. The live shots use a half-resolution blur with a kernel radius of five. Low, Medium and High lock the resolution budget. The aperture toggle closes the lens for a sharp comparison. Reduced motion starts each scene paused.
 
@@ -121,4 +121,11 @@ Run `npm test` for quality, lifecycle and GPU tests. The browser suite requires 
 
 ## License
 
-[MIT](LICENSE). Three.js is a peer dependency.
+The add-on code is [MIT](LICENSE). Three.js is a peer dependency.
+
+### Orbital credits
+
+The model and environment are separate from the MIT code and are excluded from the package and repository. This noncommercial demo adjusts the helmet’s material filtering and lighting.
+
+- [Damaged Helmet](https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/DamagedHelmet) © 2016 theblueturtle_ ([CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/)). Rebuilt and converted to glTF © 2018 ctxwing ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)).
+- [Moonless Golf](https://polyhaven.com/a/moonless_golf) by Greg Zaal, Poly Haven ([CC0](https://creativecommons.org/publicdomain/zero/1.0/)).

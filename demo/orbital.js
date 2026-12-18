@@ -1,6 +1,7 @@
 import * as T from 'three/webgpu';
-import { pass } from 'three/tsl';
-import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { pass, materialRoughness, normalMap, texture } from 'three/tsl';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { HDRLoader } from 'three/addons/loaders/HDRLoader.js';
 import { lensBlur } from 'cine-dof-three';
 
 // A distant limb seen through the docking bay. This surface gets its own
@@ -164,163 +165,45 @@ function hangar(scene, target, eye) {
 	return earth.getWorldPosition(new T.Vector3());
 }
 
-// A ceramic flight helmet with a layered pressure seal and gold face shield.
-function flightHelmet(scene, renderer) {
-	const room = new RoomEnvironment();
-	const pmrem = new T.PMREMGenerator(renderer);
-	scene.environment = pmrem.fromScene(room).texture;
-	room.dispose();
-	pmrem.dispose();
-	scene.environmentIntensity = 0.54;
-	const suit = new T.Group();
-	scene.add(suit);
-	suit.position.set(-0.32, 0.005, -0.38);
-	suit.rotation.set(0.055, 0.64, -0.11);
-	const white = new T.MeshStandardMaterial({ color: 0xced8df, roughness: 0.32, metalness: 0.24 });
-	const basalt = new T.MeshStandardMaterial({ color: 0x171d29, roughness: 0.45, metalness: 0.56 });
-	const metal = new T.MeshStandardMaterial({ color: 0x8fa8be, roughness: 0.26, metalness: 0.94 });
-	const copper = new T.MeshStandardMaterial({ color: 0xf66a20, roughness: 0.3, metalness: 0.52 });
-	const gold = new T.MeshStandardMaterial({ color: 0x663414, roughness: 0.16, metalness: 0.94 });
-	const ice = new T.MeshBasicMaterial({ color: new T.Color(0.13, 4, 6) });
-	function add(geo, material, x = 0, y = 0, z = 0) {
-		const piece = new T.Mesh(geo, material);
-		piece.position.set(x, y, z);
-		suit.add(piece);
-		return piece;
-	}
-	const ball = new T.SphereGeometry(1, 64, 40);
-	add(ball, white).scale.set(0.724, 0.825, 0.737);
-	// Recessed visor, concentric seals, machined retaining lip.
-	for (const [z, r, t, mat] of [
-		[0.31, 0.712, 0.09, basalt],
-		[0.377, 0.737, 0.037, white],
-		[0.41, 0.716, 0.023, metal],
-		[0.435, 0.679, 0.04, basalt],
-		[0.473, 0.67, 0.009, copper],
-		[0.464, 0.638, 0.014, metal]
-	]) {
-		const rim = add(new T.TorusGeometry(r, t, 12, 128), mat, 0, 0.012, z);
-		rim.scale.y = 0.968;
-	}
-	const dome = new T.SphereGeometry(1, 96, 48, 0, Math.PI);
-	add(dome, gold, 0, 0.012, 0.452).scale.set(0.646, 0.625, 0.46);
-	// Retaining bolts and engraved indexing marks.
-	for (let i = 0; i < 48; i++) {
-		const a = (i * Math.PI) / 24;
-		const p = add(
-			new T.BoxGeometry(0.007, i % 4 === 0 ? 0.038 : 0.017, 0.005),
-			i % 4 === 0 ? copper : metal,
-			0.698 * Math.sin(a),
-			0.012 + 0.676 * Math.cos(a),
-			0.472
-		);
-		p.rotation.z = -a;
-	}
-	for (let i = 0; i < 12; i++) {
-		const a = ((i + 0.5) * Math.PI) / 6;
-		add(ball, basalt, 0.738 * Math.sin(a), 0.012 + 0.714 * Math.cos(a), 0.412).scale.setScalar(0.014);
-	}
-	for (const side of [-1, 1]) {
-		for (const [x, r, len, mat] of [
-			[0.695, 0.315, 0.16, basalt],
-			[0.78, 0.27, 0.08, white],
-			[0.824, 0.215, 0.035, metal],
-			[0.85, 0.173, 0.035, basalt],
-			[0.868, 0.13, 0.028, copper],
-			[0.888, 0.095, 0.024, metal],
-			[0.906, 0.065, 0.018, basalt]
-		]) {
-			const part = add(new T.CylinderGeometry(r, r, len, 48), mat, x * side, -0.039, -0.08);
-			part.rotation.z = Math.PI / 2;
-		}
-		for (let j = 0; j < 7; j++) {
-			const a = (j * Math.PI) / 3.5;
-			add(
-				ball,
-				metal,
-				side * 0.828,
-				-0.039 + 0.235 * Math.cos(a),
-				-0.08 + 0.235 * Math.sin(a)
-			).scale.setScalar(0.011);
-		}
-	}
-	for (let j = 0; j < 5; j++) {
-		add(new T.BoxGeometry(0.052, 0.02, 0.018), j === 0 ? ice : metal, -0.737, -0.079 + j * 0.041, 0.423);
-	}
-	for (const [y, r, h, mat] of [
-		[-0.64, 0.51, 0.21, basalt],
-		[-0.73, 0.59, 0.066, metal],
-		[-0.8, 0.609, 0.08, basalt],
-		[-0.868, 0.62, 0.055, copper],
-		[-0.95, 0.663, 0.105, white],
-		[-1.09, 0.68, 0.17, basalt]
-	]) {
-		add(new T.CylinderGeometry(r, r + 0.016, h, 64), mat, 0, y, 0);
-	}
-	for (let i = -5; i <= 5; i++) {
-		const rib = add(
-			new T.BoxGeometry(0.038, 0.103, 0.027),
-			basalt,
-			0.666 * Math.sin(i * 0.106),
-			-0.95,
-			0.666 * Math.cos(i * 0.106)
-		);
-		rib.rotation.y = i * 0.106;
-	}
-	for (const [offset, material, scale] of [
-		[0, copper, 0.037],
-		[0.086, basalt, 0.008],
-		[-0.086, basalt, 0.008]
-	]) {
-		const strip = add(new T.TorusGeometry(0.736, scale, 8, 80, Math.PI * 0.66), material, offset, 0, 0);
-		strip.rotation.y = Math.PI / 2;
-		strip.scale.y = 1.124;
-	}
-	const decal = document.createElement('canvas');
-	decal.width = 512;
-	decal.height = 192;
-	const ink = decal.getContext('2d');
-	ink.fillStyle = '#132132';
-	ink.fillRect(0, 0, 512, 192);
-	ink.fillStyle = '#ff671a';
-	ink.fillRect(0, 0, 16, 192);
-	ink.font = 'bold 78px monospace';
-	ink.fillStyle = '#fff';
-	ink.fillText('ORBIT 07', 48, 94);
-	ink.font = '30px monospace';
-	ink.fillText('EVA  /  SYSTEMS', 52, 152);
-	const badge = new T.CanvasTexture(decal);
-	badge.colorSpace = T.SRGBColorSpace;
-	const sign = add(
-		new T.PlaneGeometry(0.255, 0.095),
-		new T.MeshBasicMaterial({ map: badge }),
-		-0.584,
-		-0.463,
-		0.139
-	);
-	sign.rotation.set(0.24, -1.32, -0.52);
-	const edge = new T.DirectionalLight(0x68ceff, 4);
-	edge.position.set(-4, 2, -3);
-	scene.add(edge);
-	const key = new T.DirectionalLight(0xffdec1, 2.25);
-	key.position.set(2, 3, 1);
-	scene.add(key);
-	return [new T.Vector3(-0.87, -0.04, -0.08), new T.Vector3(-0.35, 0.25, 0.78)].map((p) =>
-		suit.localToWorld(p)
-	);
+// Damaged Helmet and Moonless Golf are separately licensed. See the README.
+async function loadHelmet(scene, renderer) {
+	const base = new URL('./assets/', import.meta.url).href;
+	const manager = new T.LoadingManager();
+	let failed = false;
+	manager.onError = () => { failed = true; };
+	const [environment, gltf] = await Promise.all([
+		new HDRLoader(manager).loadAsync(base + 'moonless_golf_1k.hdr'),
+		new GLTFLoader(manager).loadAsync(base + 'DamagedHelmet.gltf')
+	]);
+	const helmet = gltf.scene.getObjectByProperty('isMesh', true);
+	if (failed || !helmet?.material?.normalMap) throw new Error('Incomplete Damaged Helmet assets');
+	environment.mapping = T.EquirectangularReflectionMapping;
+	scene.environment = environment;
+	scene.background = new T.Color(0x060d1e);
+
+	// Use the reel's mip bias and bevel roughness to limit shimmer during the orbit.
+	const material = renderer.library.fromMaterial(helmet.material);
+	const normal = texture(material.normalMap).bias(0.75);
+	material.normalNode = normalMap(normal, material.normalScale);
+	material.roughnessNode = materialRoughness.max(normal.z.oneMinus().mul(6).min(0.55));
+	helmet.material = material;
+	scene.add(gltf.scene);
 }
 
-export function orbital(R) {
+export async function orbital(R) {
 	R.toneMapping = T.ACESFilmicToneMapping;
-	R.toneMappingExposure = 1.08;
+	R.toneMappingExposure = 1.18;
 	const S = new T.Scene(),
 		C = new T.PerspectiveCamera(30, 16 / 9, 0.1, 100);
-	const target = new T.Vector3(),
-		eye = new T.Vector3(0, 0, 7.42);
+	const target = new T.Vector3(0.18, 0.229, 0.341),
+		eye = new T.Vector3(-5.728, 0.908, 4.745);
 	C.position.copy(eye);
+	C.lookAt(target);
 	C.setFocalLength(91.31);
+	await loadHelmet(S, R);
 	const earth = hangar(S, target, eye);
-	const [ticks, crest] = flightHelmet(S, R);
+	const ticks = new T.Vector3(-0.337, 0.046, 0.535),
+		crest = new T.Vector3(-0.054, 0.422, 0.441);
 	const frame = new T.Group();
 	frame.position.copy(target);
 	frame.lookAt(eye);
@@ -380,7 +263,7 @@ export function orbital(R) {
 	const pipeline = new T.RenderPipeline(R);
 	pipeline.outputNode = blur;
 	const axis = new T.Vector3(0, 1, 0),
-		offset = eye.clone();
+		offset = eye.clone().sub(target);
 	function draw(u) {
 		const angle = (u - 0.5) * 0.164;
 		C.position.copy(offset).applyAxisAngle(axis, angle).add(target);

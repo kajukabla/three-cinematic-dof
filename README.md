@@ -10,17 +10,13 @@ Cinematic depth of field for Three.js. Click a gear to pull focus, drag to orbit
 
 This independent add-on targets **Three.js r187** with a perspective camera, `WebGPURenderer` and TSL. It supports both the WebGPU and WebGL 2 backends of that renderer. Projects using `WebGLRenderer` with `EffectComposer` need a different integration.
 
-Download the source from GitHub using **Code → Download ZIP**. Extract it, open the folder containing `package.json` and run the following command with Node.js 22.
+In your app directory, install the tagged release directly from GitHub with npm.
 
 ```sh
-npm pack
+npm install three@0.187.0 github:kajukabla/three-cinematic-dof#v0.1.0-rc.10
 ```
 
-Copy the resulting archive to your app and run the following command from the app directory. Keep a single copy of Three.js in your project.
-
-```sh
-npm install three@0.187.0 ./cine-dof-three-0.1.0-rc.10.tgz
-```
+If your app already has Three.js r187, omit `three@0.187.0`. Keep one copy of Three.js in your project. The import path is `cine-dof-three`. This package is distributed through GitHub and is separate from the built-in `three/addons` modules.
 
 The package exports `lensBlur` and an optional adaptive quality helper. The blur node leaves renderer sizing to your app.
 

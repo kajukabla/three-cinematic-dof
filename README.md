@@ -1,10 +1,10 @@
 # cine-dof-three
 
-**[Try the interactive demo](https://cine-dof-demo-e04831db44.aaronglemke.workers.dev/24b0e1b7054514dd7d3cdd68ebf72a2518ce64cd/)** · [Watch the Meridian focus pull](https://cine-dof-demo-e04831db44.aaronglemke.workers.dev/24b0e1b7054514dd7d3cdd68ebf72a2518ce64cd/instruments.html) · [Install](#install)
+**[Try the interactive demo](https://cine-dof-demo-e04831db44.aaronglemke.workers.dev/24b0e1b7054514dd7d3cdd68ebf72a2518ce64cd/)** · [Watch the Meridian focus pull](https://cine-dof-demo-e04831db44.aaronglemke.workers.dev/24b0e1b7054514dd7d3cdd68ebf72a2518ce64cd/?scene=meridian) · [Install](#install)
+
+[![Tidal · Amber and blue lights passing through focus](demo/preview.jpg)](https://cine-dof-demo-e04831db44.aaronglemke.workers.dev/24b0e1b7054514dd7d3cdd68ebf72a2518ce64cd/)
 
 Cinematic depth of field for Three.js. Try four real-time scenes with moving highlights, focus pulls and shaped bokeh. Pause the animation and toggle depth of field to compare the same frame.
-
-[![A narrow band of focus crosses the illuminated dials in Meridian](demo/preview.jpg)](https://cine-dof-demo-e04831db44.aaronglemke.workers.dev/24b0e1b7054514dd7d3cdd68ebf72a2518ce64cd/instruments.html)
 
 ## Install
 

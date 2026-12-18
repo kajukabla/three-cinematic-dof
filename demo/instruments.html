@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:,">
+<title>Meridian · Lens Blur</title>
+<style>
+body { margin: 0; background: black; color: white; display: grid; height: 100dvh; place-items: center; }
+canvas { display: block; width: min(100vw, 177.7778dvh); aspect-ratio: 16 / 9; }
+</style>
+<script type="importmap">
+{"imports":{"three":"/node_modules/three/build/three.webgpu.js","three/webgpu":"/node_modules/three/build/three.webgpu.js","three/tsl":"/node_modules/three/build/three.tsl.js","three/addons/":"/node_modules/three/examples/jsm/","cine-dof-three":"/LensBlurNode.js"}}
+</script>
+</head>
+<body>
+<a href="/" style="position:fixed;z-index:1;top:14px;left:14px;padding:10px;color:#caeafa;background:#05090dcc;border-radius:6px;font:14px system-ui">← Interactive lens</a>
+<script type="module">
+import { start } from './instruments.js';
+
+start().catch( error => {
+
+	console.error( error );
+	document.body.textContent = 'Unable to render the instruments. Check GPU acceleration.';
+
+} );
+</script>
+</body>
+</html>

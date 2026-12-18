@@ -1,0 +1,23 @@
+{
+  "name": "cine-dof-three",
+  "version": "0.1.0-rc.10",
+  "description": "Depth of field (DOF), rack focus and aperture bokeh for three.js WebGPURenderer and TSL.",
+  "private": true,
+  "license": "MIT",
+  "homepage": "https://cine-dof-demo-e04831db44.aaronglemke.workers.dev/24b0e1b7054514dd7d3cdd68ebf72a2518ce64cd/",
+  "author": "kajukabla",
+  "keywords": ["three", "threejs", "tsl", "webgpu", "webgl2", "depth-of-field", "dof", "bokeh", "rack-focus"],
+  "publishConfig": { "tag": "next" },
+  "type": "module",
+  "exports": {
+    ".": "./LensBlurNode.js",
+    "./quality": "./quality.js"
+  },
+  "files": ["LensBlurNode.js", "quality.js", "demo/preview.jpg"],
+  "peerDependencies": { "three": "0.187.x" },
+  "devDependencies": { "three": "0.187.0", "puppeteer-core": "24.37.2" },
+  "scripts": {
+    "test": "node --test test/quality.test.js && node test/browser.js",
+    "demo": "node demo/server.js"
+  }
+}

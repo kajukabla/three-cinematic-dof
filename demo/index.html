@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:,">
+<title>Cinematic depth of field · Three.js</title>
+<style>
+ body { margin:0; overflow:hidden; background:#090b12; color:#eee; font:14px system-ui }
+ body > canvas { width:100vw; height:100vh; display:block }
+ #info { position:fixed; bottom:20px; left:22px; pointer-events:none; text-shadow:0 1px 5px black }
+ #info a { display:inline-block; pointer-events:auto; color:#ffda9a; padding:10px 0 }
+ #info b { display:block; font-size:20px; margin-bottom:4px }
+ #status { position:fixed; top:45%; width:100%; text-align:center }
+ @media (max-width:700px) { #info { font-size:12px; bottom:8px; left:12px } }
+</style>
+<script type="importmap">
+{"imports":{"three":"/node_modules/three/build/three.webgpu.js","three/webgpu":"/node_modules/three/build/three.webgpu.js","three/tsl":"/node_modules/three/build/three.tsl.js","three/addons/":"/node_modules/three/examples/jsm/","cine-dof-three":"/LensBlurNode.js","cine-dof-three/quality":"/quality.js"}}
+</script>
+</head>
+<body>
+<div id="info"><b>Lens Blur</b>Click to focus · Drag to orbit · Both pause motion<br><a href="/demo/instruments.html">View Meridian ↗</a></div>
+<div id="status" role="status">Starting the renderer…</div>
+<script type="module" src="/demo/main.js"></script>
+</body>
+</html>

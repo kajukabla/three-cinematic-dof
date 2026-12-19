@@ -1,19 +1,22 @@
 {
   "name": "three-cinematic-dof",
-  "version": "0.1.0-rc.11",
+  "version": "0.1.0",
   "description": "Depth of field (DOF), rack focus and aperture bokeh for three.js WebGPURenderer and TSL.",
-  "private": true,
   "license": "MIT",
   "homepage": "https://dof.aaronglemke.workers.dev/lB5YaSYY8znR4jDG",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/kajukabla/three-cinematic-dof.git"
+  },
   "author": "kajukabla",
   "keywords": ["three", "threejs", "tsl", "webgpu", "webgl2", "depth-of-field", "dof", "bokeh", "rack-focus"],
-  "publishConfig": { "tag": "next" },
+  "publishConfig": { "access": "public" },
   "type": "module",
   "exports": {
     ".": "./LensBlurNode.js",
     "./quality": "./quality.js"
   },
-  "files": ["LensBlurNode.js", "quality.js", "demo/preview.jpg"],
+  "files": ["LensBlurNode.js", "quality.js"],
   "peerDependencies": { "three": "0.187.x" },
   "devDependencies": { "three": "0.187.0", "puppeteer-core": "25.19.0" },
   "scripts": {

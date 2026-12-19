@@ -4,14 +4,14 @@ Cinematic depth of field for Three.js with adjustable focus, aperture and bokeh 
 
 **[Interactive demo](https://dof.aaronglemke.workers.dev/lB5YaSYY8znR4jDG)** · Drag the focus slider in any scene. Select **Auto** to resume.
 
-![Amber and blue lights passing through focus in Tidal](demo/preview.jpg)
+![Amber and blue lights passing through focus in Tidal](https://raw.githubusercontent.com/kajukabla/three-cinematic-dof/main/demo/preview.jpg)
 
 ## Install
 
 Requires Three.js r187, a perspective camera and `WebGPURenderer` (WebGPU or WebGL 2).
 
 ```sh
-npm i kajukabla/three-cinematic-dof
+npm i three-cinematic-dof
 ```
 
 ## Usage

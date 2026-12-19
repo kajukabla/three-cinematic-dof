@@ -353,24 +353,39 @@ try {
 		}
 		if ( ! gl ) {
 
-			// Simulate successful WebGPU startup with a blank canvas copy.
+			// Fail just the direct copy, then both WebGPU presentation paths.
 			await page.evaluateOnNewDocument( () => {
 
 				const read = CanvasRenderingContext2D.prototype.getImageData;
+				let failures = location.hash === '#both' ? 2 : 1;
 				CanvasRenderingContext2D.prototype.getImageData = function ( ...args ) {
 
-					if ( this.canvas.width === 1 && this.canvas.height === 1 ) return new ImageData( 1, 1 );
+					if ( this.canvas.width === 1 && this.canvas.height === 1 && failures -- > 0 ) return new ImageData( 1, 1 );
 					return read.apply( this, args );
 
 				};
 
 			} );
-			await page.goto( base );
-			await page.waitForSelector( 'canvas[data-scene="tidal"][data-backend="WebGL2"]' );
-			await page.evaluate( () => new Promise( resolve => requestAnimationFrame( () => requestAnimationFrame( () => resolve() ) ) ) );
-			const picture = await page.screenshot( { clip: { x: 152, y: 110, width: 336, height: 140 } } );
-			assert.ok( picture.length > 2000, 'expected visible content after switching backends' );
-			console.log( 'Empty WebGPU canvas switched to WebGL2' );
+			for ( const [ hash, expected ] of [ [ '#direct', 'WebGPU' ], [ '#both', 'WebGL2' ] ] ) {
+
+				// Navigate a fresh document so each check starts with a new renderer.
+				await page.goto( base + '?scene=tidal&test=' + expected + hash );
+				const output = await page.waitForSelector( 'canvas[data-scene="tidal"]' );
+				assert.equal( await output.evaluate( c => c.dataset.backend ), expected );
+				if ( expected === 'WebGPU' ) {
+
+					assert.ok( await output.evaluate( c => !! c.getContext( 'bitmaprenderer' ) ) );
+					await page.select( '#quality', 'high' );
+					await page.setViewport( { width: 720, height: 420 } );
+					await page.waitForFunction( () => document.querySelector( 'canvas' ).width === 720 );
+
+				}
+				await page.evaluate( () => new Promise( resolve => requestAnimationFrame( () => requestAnimationFrame( () => resolve() ) ) ) );
+				const picture = await page.screenshot( { clip: { x: 152, y: 110, width: 336, height: 140 } } );
+				assert.ok( picture.length > 2000, 'expected visible content after changing presentation' );
+				console.log( 'Blank canvas recovery', hash, expected );
+
+			}
 
 		} else {
 

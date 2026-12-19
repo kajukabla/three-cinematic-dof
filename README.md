@@ -105,7 +105,7 @@ Auto can step down further to 360,000 or 200,000 pixels. Locking Low from either
 
 ## Recovering from graphics loss
 
-The demo checks a single white pixel at startup. If WebGPU produces a blank canvas copy, the demo starts the scene with the WebGL 2 backend. The first visit can take several seconds while the browser compiles shaders. The add-on itself leaves renderer selection to your app.
+The demo checks a white pixel at startup. If the WebGPU canvas copy is blank, it tries presenting WebGPU frames through an offscreen canvas and ImageBitmap. If that also fails, it switches to WebGL 2. The first visit can take several seconds while the browser compiles shaders. The add-on itself leaves renderer selection to your app.
 
 The reel offers a reload after graphics device loss and pauses rendering while the tab is hidden. When integrating the node, let the host application own recovery. Recreate GPU-generated textures along with the scene pass and blur node, then restart quality sampling after presenting a valid frame. The browser tests include a separate recovery fixture that restores its camera and controls across simulated device losses.
 

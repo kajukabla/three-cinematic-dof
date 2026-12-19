@@ -33,8 +33,8 @@ if (name === 'orbital') {
 }
 
 // Some graphics stacks accept WebGPU draws but present an empty canvas.
-// Check a known color once, before loading the scene or compiling its shaders.
-function canPresent(renderer) {
+// Check a known color once per presentation path, before loading the scene or compiling its shaders.
+function canPresent({ renderer, canvas, present }) {
 	const sample = document.createElement('canvas');
 	sample.width = sample.height = 1;
 	const ctx = sample.getContext('2d');
@@ -43,7 +43,8 @@ function canPresent(renderer) {
 	renderer.clear();
 	renderer.setClearColor(0, 0);
 	try {
-		ctx.drawImage(renderer.domElement, 0, 0, 1, 1);
+		present();
+		ctx.drawImage(canvas, 0, 0, 1, 1);
 		return ctx.getImageData(0, 0, 1, 1).data[0] > 0;
 	} catch (error) {
 		// A privacy restriction on readback says nothing about presentation.
@@ -52,16 +53,55 @@ function canPresent(renderer) {
 	}
 }
 
-async function start() {
-	let renderer = new WebGPURenderer();
-	await renderer.init();
-	if (renderer.backend.isWebGPUBackend && !canPresent(renderer)) {
-		status.textContent = 'Preparing WebGL 2 shaders…';
-		await renderer.dispose();
-		renderer = new WebGPURenderer({ forceWebGL: true });
-		await renderer.init();
+// Some graphics stacks can still display WebGPU frames through ImageBitmap.
+// The sink takes ownership of each frame without reading pixels back into JS.
+async function bitmapDisplay() {
+	if (typeof OffscreenCanvas === 'undefined') return null;
+	const canvas = document.createElement('canvas');
+	const sink = canvas.getContext('bitmaprenderer');
+	if (!sink) return null;
+
+	const source = new OffscreenCanvas(1, 1);
+	const renderer = new WebGPURenderer({ canvas: source });
+	function present() {
+		if (canvas.width !== source.width) canvas.width = source.width;
+		if (canvas.height !== source.height) canvas.height = source.height;
+		sink.transferFromImageBitmap(source.transferToImageBitmap());
 	}
-	const canvas = renderer.domElement;
+
+	const display = { renderer, canvas, present };
+	let ready = false;
+	try {
+		await renderer.init();
+		ready = renderer.backend.isWebGPUBackend && canPresent(display);
+		return ready ? display : null;
+	} finally {
+		if (!ready && renderer.initialized) await renderer.dispose();
+	}
+}
+
+async function createDisplay() {
+	const renderer = new WebGPURenderer();
+	await renderer.init();
+	const direct = { renderer, canvas: renderer.domElement, present() {} };
+	if (!renderer.backend.isWebGPUBackend || canPresent(direct)) return direct;
+	await renderer.dispose();
+
+	try {
+		const display = await bitmapDisplay();
+		if (display) return display;
+	} catch (error) {
+		console.warn('Offscreen WebGPU unavailable', error);
+	}
+
+	status.textContent = 'Preparing WebGL 2 shaders…';
+	const fallback = new WebGPURenderer({ forceWebGL: true });
+	await fallback.init();
+	return { renderer: fallback, canvas: fallback.domElement, present() {} };
+}
+
+async function start() {
+	const { renderer, canvas, present } = await createDisplay();
 	let raf = 0;
 	// A lost device cannot present again. Ignore late asset loads and prevent
 	// resize or tab changes from replacing the reload prompt with a dead canvas.
@@ -138,6 +178,7 @@ async function start() {
 		const phase = name === 'orbital' ? cycle % 1 : 1 - Math.abs(1 - (cycle % 2));
 		try {
 			draw(phase, elapsed);
+			present();
 		} catch (error) {
 			stopScene('Unable to draw the scene. Reload to retry.');
 			console.error(error);

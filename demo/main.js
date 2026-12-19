@@ -32,9 +32,35 @@ if (name === 'orbital') {
 	status.textContent = 'Loading Damaged Helmet…';
 }
 
+// Some graphics stacks accept WebGPU draws but present an empty canvas.
+// Check a known color once, before loading the scene or compiling its shaders.
+function canPresent(renderer) {
+	const sample = document.createElement('canvas');
+	sample.width = sample.height = 1;
+	const ctx = sample.getContext('2d');
+	if (!ctx) return true;
+	renderer.setClearColor(0xffffff, 1);
+	renderer.clear();
+	renderer.setClearColor(0, 0);
+	try {
+		ctx.drawImage(renderer.domElement, 0, 0, 1, 1);
+		return ctx.getImageData(0, 0, 1, 1).data[0] > 0;
+	} catch (error) {
+		// A privacy restriction on readback says nothing about presentation.
+		if (error.name === 'SecurityError') return true;
+		throw error;
+	}
+}
+
 async function start() {
-	const renderer = new WebGPURenderer();
+	let renderer = new WebGPURenderer();
 	await renderer.init();
+	if (renderer.backend.isWebGPUBackend && !canPresent(renderer)) {
+		status.textContent = 'Preparing WebGL 2 shaders…';
+		await renderer.dispose();
+		renderer = new WebGPURenderer({ forceWebGL: true });
+		await renderer.init();
+	}
 	const canvas = renderer.domElement;
 	let raf = 0;
 	// A lost device cannot present again. Ignore late asset loads and prevent

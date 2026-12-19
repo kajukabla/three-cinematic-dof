@@ -351,7 +351,28 @@ try {
 			console.log( backend, name, 'reduced motion, quality and aperture controls' );
 
 		}
-		if ( gl ) {
+		if ( ! gl ) {
+
+			// Simulate successful WebGPU startup with a blank canvas copy.
+			await page.evaluateOnNewDocument( () => {
+
+				const read = CanvasRenderingContext2D.prototype.getImageData;
+				CanvasRenderingContext2D.prototype.getImageData = function ( ...args ) {
+
+					if ( this.canvas.width === 1 && this.canvas.height === 1 ) return new ImageData( 1, 1 );
+					return read.apply( this, args );
+
+				};
+
+			} );
+			await page.goto( base );
+			await page.waitForSelector( 'canvas[data-scene="tidal"][data-backend="WebGL2"]' );
+			await page.evaluate( () => new Promise( resolve => requestAnimationFrame( () => requestAnimationFrame( () => resolve() ) ) ) );
+			const picture = await page.screenshot( { clip: { x: 152, y: 110, width: 336, height: 140 } } );
+			assert.ok( picture.length > 2000, 'expected visible content after switching backends' );
+			console.log( 'Empty WebGPU canvas switched to WebGL2' );
+
+		} else {
 
 			// The public reel offers a reload instead of recreating the lost device.
 			await page.evaluate( () => document.querySelector( 'canvas' ).getContext( 'webgl2' )

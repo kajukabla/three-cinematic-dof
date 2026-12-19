@@ -113,7 +113,9 @@ This multi-pass effect trades GPU time and memory for aperture shape and foregro
 
 ## Try the demo
 
-Use Node.js 22 and a recent Chrome with GPU acceleration. From a checkout, run `npm ci`, then `npm run demo` and open the printed loopback address. All four shots are generated in your browser. Tidal opens with ribbons of light. Meridian pulls focus across an animated glass panel. [Orbital](https://cine-dof-demo-e04831db44.aaronglemke.workers.dev/24b0e1b7054514dd7d3cdd68ebf72a2518ce64cd/?scene=orbital) pulls focus from Damaged Helmet to the distant horizon. Afterglow animates 11,844 fibers on the GPU. Only Orbital loads external assets (about 5.4 MB). A local checkout uses the upstream files unless you place them in `demo/assets/`.
+Use Node.js 22.12 or newer and a recent Chrome with GPU acceleration. The current demo lives on `main`. The pinned package has the same blur and quality modules, but its README describes an earlier demo. From a checkout of `main`, run `npm ci`, then `npm run demo` and open the printed loopback address.
+
+All four shots are generated in your browser. Tidal opens with ribbons of light. Meridian pulls focus across an animated glass panel. [Orbital](https://cine-dof-demo-e04831db44.aaronglemke.workers.dev/24b0e1b7054514dd7d3cdd68ebf72a2518ce64cd/?scene=orbital) pulls focus from Damaged Helmet to the distant horizon. Afterglow animates 11,844 fibers on the GPU. Only Orbital loads external assets (about 5.4 MB). A local checkout uses the upstream files unless you place them in `demo/assets/`.
 
 Auto targets 30 fps and adjusts the drawing buffer up to 1920 × 1080. The readout shows the backend, actual buffer dimensions and frame rate. The live shots use a half-resolution blur with a kernel radius of five. Low, Medium and High lock the resolution budget. The aperture toggle closes the lens for a sharp comparison. Reduced motion starts each scene paused.
 

@@ -20,6 +20,10 @@ const status = document.querySelector('#status'),
 const motion = document.querySelector('#motion'),
 	effect = document.querySelector('#effect'),
 	mode = document.querySelector('#quality');
+function setControlsEnabled(enabled) {
+	for (const control of [motion, effect, mode]) control.disabled = !enabled;
+}
+setControlsEnabled(false);
 let playing = !matchMedia('(prefers-reduced-motion: reduce)').matches;
 motion.textContent = playing ? 'Pause' : 'Play';
 
@@ -33,16 +37,24 @@ async function start() {
 	await renderer.init();
 	const canvas = renderer.domElement;
 	let raf = 0;
-	renderer.onDeviceLost = () => {
-		playing = false;
+	// A lost device cannot present again. Ignore late asset loads and prevent
+	// resize or tab changes from replacing the reload prompt with a dead canvas.
+	const lifecycle = new AbortController();
+	const { signal } = lifecycle;
+	function stopScene(message) {
+		if (signal.aborted) return;
+		lifecycle.abort();
 		cancelAnimationFrame(raf);
+		setControlsEnabled(false);
+		stats.textContent = '';
 		const retry = document.createElement('button');
-		retry.textContent = 'Graphics connection lost. Reload scene';
+		retry.textContent = message;
 		retry.onclick = () => location.reload();
 		canvas.remove();
 		status.replaceChildren(retry);
 		document.body.append(status);
-	};
+	}
+	renderer.onDeviceLost = () => stopScene('Graphics connection lost. Reload scene');
 	const api = renderer.backend.isWebGPUBackend ? 'WebGPU' : 'WebGL2';
 	canvas.dataset.backend = api;
 	canvas.dataset.scene = name;
@@ -52,8 +64,9 @@ async function start() {
 		quality.reset(mode.value, width, (width * 9) / 16, devicePixelRatio);
 		quality.applyTo(renderer);
 	}
-	size();
 	const { draw, lens, duration } = await scenes[name](renderer);
+	if (signal.aborted) return;
+	size();
 	lens.layoutHeight = 1080;
 	const stop = lens.fStop.value;
 	let previous = 0,
@@ -100,9 +113,7 @@ async function start() {
 		try {
 			draw(phase, elapsed);
 		} catch (error) {
-			status.textContent = 'Unable to draw the scene. Reload to retry.';
-			canvas.remove();
-			document.body.append(status);
+			stopScene('Unable to draw the scene. Reload to retry.');
 			console.error(error);
 			return;
 		}
@@ -114,6 +125,7 @@ async function start() {
 			// Repeat that same frame once when reduced motion stops the regular loop.
 			if (!playing && !document.hidden) raf = requestAnimationFrame(frame);
 			status.remove();
+			setControlsEnabled(true);
 			label();
 		}
 		if (playing && !document.hidden) raf = requestAnimationFrame(frame);
@@ -136,11 +148,12 @@ async function start() {
 		label();
 		wake();
 	};
-	addEventListener('resize', mode.onchange);
-	document.addEventListener('visibilitychange', wake);
+	addEventListener('resize', mode.onchange, { signal });
+	document.addEventListener('visibilitychange', wake, { signal });
 	wake();
 }
 start().catch((error) => {
+	if (status.querySelector('button')) return;
 	status.textContent = name === 'orbital'
 		? 'Orbital could not load. Check your connection and GPU acceleration, then reload.'
 		: 'Unable to start this scene. Check GPU acceleration and reload.';

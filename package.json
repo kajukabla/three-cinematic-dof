@@ -15,7 +15,7 @@
   },
   "files": ["LensBlurNode.js", "quality.js", "demo/preview.jpg"],
   "peerDependencies": { "three": "0.187.x" },
-  "devDependencies": { "three": "0.187.0", "puppeteer-core": "24.37.2" },
+  "devDependencies": { "three": "0.187.0", "puppeteer-core": "25.19.0" },
   "scripts": {
     "test": "node --test test/quality.test.js && node test/browser.js",
     "demo": "node demo/server.js"

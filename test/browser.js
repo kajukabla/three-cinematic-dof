@@ -351,6 +351,27 @@ try {
 			console.log( backend, name, 'reduced motion, quality and aperture controls' );
 
 		}
+		if ( gl ) {
+
+			// The public reel offers a reload instead of recreating the lost device.
+			await page.evaluate( () => document.querySelector( 'canvas' ).getContext( 'webgl2' )
+				.getExtension( 'WEBGL_lose_context' ).loseContext() );
+			await page.waitForSelector( '#status button' );
+			await page.setViewport( { width: 680, height: 380 } );
+			await page.evaluate( () => {
+
+				document.dispatchEvent( new Event( 'visibilitychange' ) );
+				return new Promise( resolve => requestAnimationFrame( () => requestAnimationFrame( () => resolve() ) ) );
+
+			} );
+			assert.equal( await page.$( 'canvas' ), null );
+			assert.equal( await page.$$eval( 'footer :disabled', nodes => nodes.length ), 3 );
+			await Promise.all( [ page.waitForNavigation(), page.click( '#status button' ) ] );
+			await page.waitForSelector( 'canvas[data-scene="afterglow"]' );
+			assert.equal( await page.$( 'footer :disabled' ), null );
+			console.log( 'WebGL2 reel reload survived resize and tab changes' );
+
+		}
 		await page.close();
 
 	}

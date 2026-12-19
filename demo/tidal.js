@@ -2,6 +2,7 @@ import * as T from 'three/webgpu';
 import { pass } from 'three/tsl';
 import { bloom } from 'three/addons/tsl/display/BloomNode.js';
 import { lensBlur } from 'three-cinematic-dof';
+import { lensLevels } from './levels.js';
 
 const { sin, cos, PI, exp } = Math;
 const tau = PI * 2;
@@ -12,17 +13,17 @@ export function tidal(renderer) {
 	const camera = new T.PerspectiveCamera(30, 16 / 9, 0.08, 40);
 	camera.setFocalLength(85);
 	const source = pass(scene, camera, { samples: 0 });
-	const lens = lensBlur(source.getTextureNode(), source.getViewZNode(), camera, {
+	const fx = lensLevels(renderer, (level) => lensBlur(source.getTextureNode(), source.getViewZNode(), camera, {
 		worldScale: 0.49,
 		fStop: 1.12,
 		bladeCount: 9,
 		bladeCurvature: 0.72,
 		anamorphicSqueeze: 1.22,
 		halfResolution: true,
-		kernelRadius: 5
-	});
-	const fx = new T.RenderPipeline(renderer);
-	fx.outputNode = lens.add(bloom(lens, 0.22, 0.42, 1.1));
+		...level
+	}));
+	const { lens } = fx;
+	fx.output((node) => node.add(bloom(node, 0.22, 0.42, 1.1)));
 	const beads = [];
 	let seed = 1399;
 	const rand = () => (seed = (Math.imul(1664525, seed) + 1013904223) >>> 0) / 4294967296;
@@ -94,5 +95,5 @@ export function tidal(renderer) {
 		lens.focusDistance.value = manualFocus ?? (2.3 + 2.38 * ease((t - 0.06) / 0.45) - 2.32 * ease((t - 0.55) / 0.43));
 		fx.render();
 	}
-	return { draw, lens, focusRange: [1.9, 5.1], duration: 10000 };
+	return { draw, lens, fx, focusRange: [1.9, 5.1], duration: 10000 };
 }

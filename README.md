@@ -25,25 +25,27 @@ import { lensBlur } from 'three-cinematic-dof';
 
 const scenePass = pass( scene, camera, { samples: 0 } );
 const blur = lensBlur( scenePass.getTextureNode(), scenePass.getViewZNode(), camera, {
-    focusDistance: 4, worldScale: 1, fStop: 2.8, bladeCount: 6
+    focusDistance: 4, focalLength: 85, worldScale: 1, fStop: 1.4, bladeCount: 6
 } );
 const pipeline = new RenderPipeline( renderer );
 pipeline.outputNode = blur;
 renderer.setAnimationLoop( () => pipeline.render() );
 ```
 
+A wide camera field of view acts like a short lens and gives little blur. `focalLength` sets a longer lens in millimeters for the blur only, without changing the view.
+
 To move focus to an object six units in front of the camera and open the aperture, update the uniforms without rebuilding the pipeline.
 
 ```js
 blur.focusDistance.value = 6;
-blur.fStop.value = 1.8;
+blur.fStop.value = 1;
 ```
 
 Set `blur.focusDistance.value` in scene units along the camera axis. Set `blur.worldScale` in meters per unit. The camera supplies the focal length unless overridden in millimeters. Adjust `blur.fStop.value`, `blur.anamorphicSqueeze.value`, `blur.bladeRotation` in radians and `blur.bladeCurvature` from 0 to 1. Set `blur.bladeCount` to 0 for round or 3–9 for a polygon. Use `blur.dispose()` when retiring the pass, and release the scene pass and pipeline you own.
 
 ## Performance
 
-For faster blur, pass `halfResolution: true, kernelRadius: 5` to `lensBlur`. This halves the working width and height while keeping the final image at full resolution. Check thin edges and moving highlights for shimmer.
+For faster blur, pass `halfResolution: true, kernelRadius: 5` to `lensBlur`. The demo's Quality menu keeps the canvas at full resolution and switches between three prebuilt half-resolution lenses: Low adds `resolutionScale: 0.5`, Medium uses `kernelRadius: 5` and High `kernelRadius: 7`. This halves the working width and height while keeping the final image at full resolution. Check thin edges and moving highlights for shimmer.
 
 <details>
 <summary>Adaptive quality example</summary>

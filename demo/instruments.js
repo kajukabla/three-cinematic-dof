@@ -2,6 +2,7 @@ import * as T from 'three/webgpu';
 import { abs, attribute, cameraProjectionMatrix, cos as nodeCos, log2, max, modelViewMatrix, pass, positionGeometry, screenSize, sin as nodeSin, smoothstep, sqrt, texture, uniform, uv, varying, vec2, vec3, vec4 } from 'three/tsl';
 import { bloom } from 'three/addons/tsl/display/BloomNode.js';
 import { lensBlur } from 'three-cinematic-dof';
+import { lensLevels } from './levels.js';
 
 const { sin, cos, PI } = Math;
 const turn = PI * 2;
@@ -427,18 +428,22 @@ export function meridian( renderer ) {
 	// Leave space below the near dial without tilting the optical axis.
 	camera.setViewOffset( 1920, 1080, 0, 116, 1920, 1080 );
 	const source = pass( scene, camera, { samples: 0 } );
-	const lens = lensBlur( source.getTextureNode(), source.getViewZNode(), camera, {
+	const fx = lensLevels( renderer, level => lensBlur( source.getTextureNode(), source.getViewZNode(), camera, {
 		worldScale: 0.43, fStop: 1, bladeCount: 6, bladeCurvature: 0,
-		halfResolution: true, kernelRadius: 5
-	} );
-	const pipeline = new T.RenderPipeline( renderer );
+		halfResolution: true, ...level
+	} ) );
+	const { lens } = fx;
 	// The camera and glass stay fixed. The view is 13 degrees above the display.
 	panel.rotation.x = T.MathUtils.degToRad( -77 );
 	panel.rotateZ( 1.29 );
 	panel.position.set( 0.13, 0, 0 ).applyQuaternion( panel.quaternion );
 	const dust = dustLayer( panel, camera, lens );
-	const lit = lens.rgb.add( dust.color );
-	pipeline.outputNode = lit.add( bloom( lit, 0.25, 0.28, 0.55 ).rgb );
+	fx.output( node => {
+
+		const lit = node.rgb.add( dust.color );
+		return lit.add( bloom( lit, 0.25, 0.28, 0.55 ).rgb );
+
+	} );
 	const nearFocus = camera.position.z - 0.89;
 	const farFocus = camera.position.z + 0.72;
 
@@ -456,9 +461,9 @@ export function meridian( renderer ) {
 		}
 		dust.time.value = t;
 		lens.focusDistance.value = manualFocus ?? (T.MathUtils.lerp( nearFocus, farFocus, 0.5 - 0.5 * cos( phase * PI ) ));
-		pipeline.render();
+		fx.render();
 
 	}
-	return { draw, lens, focusRange: [nearFocus, farFocus], duration: 5000 };
+	return { draw, lens, fx, focusRange: [nearFocus, farFocus], duration: 5000 };
 
 }

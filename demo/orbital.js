@@ -3,6 +3,7 @@ import { pass, materialRoughness, normalMap, texture } from 'three/tsl';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { HDRLoader } from 'three/addons/loaders/HDRLoader.js';
 import { lensBlur } from 'three-cinematic-dof';
+import { lensLevels } from './levels.js';
 
 // A distant limb seen through the docking bay. This surface gets its own
 // depth, so the lens still determines how much detail is resolved.
@@ -250,18 +251,17 @@ export async function orbital(R) {
 	});
 	frame.add(lights);
 	const sp = pass(S, C, { samples: 0 }),
-		blur = lensBlur(sp.getTextureNode(), sp.getViewZNode(), C, {
+		fx = lensLevels(R, (level) => lensBlur(sp.getTextureNode(), sp.getViewZNode(), C, {
 			halfResolution: true,
-			kernelRadius: 5,
 			focusDistance: 7.06,
 			worldScale: 0.15,
 			bladeCount: 6,
 			bladeCurvature: 0.15,
-			fStop: 1.4
-		});
-
-	const pipeline = new T.RenderPipeline(R);
-	pipeline.outputNode = blur;
+			fStop: 1.4,
+			...level
+		})),
+		blur = fx.lens;
+	fx.output((node) => node);
 	const axis = new T.Vector3(0, 1, 0),
 		offset = eye.clone().sub(target);
 	function draw(u, elapsed, manualFocus) {
@@ -275,7 +275,7 @@ export async function orbital(R) {
 			.lerp(crest, T.MathUtils.smoothstep(u, 0.77, 0.955));
 		blur.focusDistance.value = manualFocus ?? (point.sub(C.position).dot(C.getWorldDirection(new T.Vector3())));
 
-		pipeline.render();
+		fx.render();
 	}
-	return { draw, lens: blur, focusRange: [5, 10.6], duration: 20000 / 3 };
+	return { draw, lens: blur, fx, focusRange: [5, 10.6], duration: 20000 / 3 };
 }

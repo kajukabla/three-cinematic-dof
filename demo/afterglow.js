@@ -15,6 +15,7 @@ import {
 } from 'three/tsl';
 import { bloom } from 'three/addons/tsl/display/BloomNode.js';
 import { lensBlur } from 'three-cinematic-dof';
+import { lensLevels } from './levels.js';
 
 const { sin, cos, PI } = Math,
 	TAU = PI * 2;
@@ -29,17 +30,17 @@ export function afterglow(renderer) {
 	scene.background = new T.Color(0.00045, 0.0014, 0.004);
 	camera.setFocalLength(79);
 	const source = pass(scene, camera, { samples: 0 });
-	const lens = lensBlur(source.getTextureNode(), source.getViewZNode(), camera, {
+	const fx = lensLevels(renderer, (level) => lensBlur(source.getTextureNode(), source.getViewZNode(), camera, {
 		worldScale: 0.52,
 		fStop: 1.32,
 		bladeCount: 9,
 		bladeCurvature: 0.78,
 		anamorphicSqueeze: 1.13,
-		kernelRadius: 5,
-		halfResolution: true
-	});
-	const pipe = new T.RenderPipeline(renderer);
-	pipe.outputNode = lens.add(bloom(lens, 0.24, 0.4, 0.9));
+		halfResolution: true,
+		...level
+	}));
+	const { lens } = fx;
+	fx.output((node) => node.add(bloom(node, 0.24, 0.4, 0.9)));
 	const nx = 126,
 		nz = 94,
 		n = nx * nz,
@@ -180,7 +181,7 @@ export function afterglow(renderer) {
 			dust.setColorAt(i, colDust.copy(d.color).multiplyScalar(1.6 + 7 * (0.5 + 0.5 * sin(w)) ** 2));
 		}
 		dust.instanceMatrix.needsUpdate = dust.instanceColor.needsUpdate = true;
-		pipe.render();
+		fx.render();
 	}
-	return { draw, lens, focusRange: [2.5, 3.5], duration: 25000 / 3 };
+	return { draw, lens, fx, focusRange: [2.5, 3.5], duration: 25000 / 3 };
 }

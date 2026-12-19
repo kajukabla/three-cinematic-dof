@@ -1,5 +1,4 @@
 import { WebGPURenderer } from 'three/webgpu';
-import { LensQuality } from 'three-cinematic-dof/quality';
 import { tidal } from './tidal.js';
 import { meridian } from './instruments.js';
 import { afterglow } from './afterglow.js';
@@ -126,32 +125,54 @@ async function start() {
 	const api = renderer.backend.isWebGPUBackend ? 'WebGPU' : 'WebGL2';
 	canvas.dataset.backend = api;
 	canvas.dataset.scene = name;
-	const quality = new LensQuality(30);
 	// The display canvas takes the new size only when a frame is presented.
 	const buffer = renderer.domElement;
-	const { draw, lens, duration, focusRange } = await scenes[name](renderer);
+	const { draw, lens, fx, duration, focusRange } = await scenes[name](renderer);
 	if (signal.aborted) return;
-	// Locked levels render at fixed heights so the difference is visible. High
-	// uses every device pixel up to 2160 rows. Auto adapts up to 1080 rows.
-	const heights = { low: 360, medium: 720, high: 2160 };
+	// Quality changes only the lens. The canvas always uses every device pixel,
+	// up to 4096 on the longer side.
+	let dpr = 0;
 	function size() {
-		const width = Math.max(4, Math.min(innerWidth, (innerHeight * 16) / 9)),
-			height = (width * 9) / 16,
-			native = Math.min(height * devicePixelRatio, 2160);
-		// Three floors the scaled size. Nudge so whole rows survive rounding.
-		const rows = level => Math.floor(Math.min(heights[level], native) + 1e-6);
-		// A locked mode never adapts, so Auto's sizes are unused there.
-		quality.reset(mode.value === 'auto' ? 'auto' : 'high', width, height, devicePixelRatio);
-		// Reserve bands for the tallest level so switching does not compile shaders.
-		lens.layoutHeight = Math.max(1080, Math.ceil(native));
-		if (mode.value === 'auto') quality.applyTo(renderer);
-		else renderer.setDrawingBufferSize(width, height, (rows(mode.value) + 1e-3) / height);
-		for (const option of mode.options) {
-			const shown = option.value === 'auto' ? mode.value === 'auto' && buffer.height : rows(option.value);
-			option.textContent = option.value[0].toUpperCase() + option.value.slice(1) + (shown ? ' · ' + shown + 'p' : '');
-		}
+		const width = Math.max(4, Math.min(innerWidth, (innerHeight * 16) / 9));
+		dpr = devicePixelRatio;
+		renderer.setDrawingBufferSize(width, (width * 9) / 16, Math.min(dpr, 4096 / width));
+		lens.layoutHeight = buffer.height;
 	}
 	size();
+	// Auto starts at Medium. It steps down when 1.5 s of frames miss 30 fps and
+	// tries one level up after 8 s at 50 fps or more. A failed try doubles the wait.
+	const levels = ['low', 'medium', 'high'];
+	const auto = { time: 0, frames: 0, fast: 0, wait: 8000, since: Infinity };
+	function setLevel(level) {
+		fx.level = level;
+		mode.options[0].textContent = mode.value === 'auto' ? 'Auto · ' + level[0].toUpperCase() + level.slice(1) : 'Auto';
+		fps = 0;
+		label();
+	}
+	function adapt(dt) {
+		auto.time += dt;
+		auto.since += dt;
+		auto.frames++;
+		if (auto.time < 1500) return;
+		const rate = (1000 * auto.frames) / auto.time,
+			index = levels.indexOf(fx.level);
+		auto.fast = rate >= 50 ? auto.fast + auto.time : 0;
+		auto.time = auto.frames = 0;
+		if (rate < 29 && index > 0) {
+			if (auto.since < 8000) auto.wait = Math.min(auto.wait * 2, 120000);
+			auto.since = Infinity;
+			setLevel(levels[index - 1]);
+		} else if (index < levels.length - 1 && auto.fast >= auto.wait) {
+			auto.since = auto.fast = 0;
+			setLevel(levels[index + 1]);
+		}
+	}
+	// Compile every level before the first frame so switching never stalls.
+	for (const level of levels) {
+		fx.level = level;
+		draw(0, 0, null);
+	}
+	fx.level = 'medium';
 	focusSlider.min = focusRange[0];
 	focusSlider.max = focusRange[1];
 	let manualFocus = null;
@@ -169,6 +190,7 @@ async function start() {
 		total = 0,
 		fps = 0;
 	function label() {
+		const level = fx.level[0].toUpperCase() + fx.level.slice(1);
 		stats.textContent =
 			api +
 			' · ' +
@@ -176,11 +198,13 @@ async function start() {
 			'×' +
 			buffer.height +
 			' · ' +
+			level +
+			' · ' +
 			(playing ? (fps ? fps + ' fps' : 'Measuring') : 'Paused');
 	}
+	setLevel('medium');
 	function wake() {
-		previous = frames = total = 0;
-		quality.restart();
+		previous = frames = total = auto.time = auto.frames = 0;
 		cancelAnimationFrame(raf);
 		if (!document.hidden) raf = requestAnimationFrame(frame);
 	}
@@ -188,15 +212,9 @@ async function start() {
 		const now = performance.now(),
 			dt = previous ? now - previous : 0;
 		previous = now;
-		if (devicePixelRatio !== quality.dpr) size();
-		if (dt >= 1000) quality.restart();
+		if (devicePixelRatio !== dpr) size();
 		if (playing && dt > 0 && dt < 1000) {
-			if (effect.getAttribute('aria-pressed') === 'true' && quality.sample(dt)) {
-				quality.applyTo(renderer);
-				mode.options[0].textContent = 'Auto · ' + buffer.height + 'p';
-				fps = 0;
-				label();
-			}
+			if (mode.value === 'auto' && effect.getAttribute('aria-pressed') === 'true') adapt(dt);
 			elapsed += Math.min(dt, 200);
 			total += dt;
 			frames++;
@@ -220,7 +238,6 @@ async function start() {
 		}
 		if (!canvas.isConnected) {
 			previous = 0;
-			quality.restart();
 			document.body.append(canvas);
 			// Some browsers discard the first presentation from a detached canvas.
 			// Repeat that same frame once when reduced motion stops the regular loop.
@@ -246,12 +263,21 @@ async function start() {
 		wake();
 	};
 	mode.onchange = () => {
-		size();
-		fps = 0;
-		label();
+		auto.fast = 0;
+		auto.wait = 8000;
+		auto.since = Infinity;
+		setLevel(mode.value === 'auto' ? fx.level : mode.value);
 		wake();
 	};
-	addEventListener('resize', mode.onchange, { signal });
+	addEventListener(
+		'resize',
+		() => {
+			size();
+			label();
+			wake();
+		},
+		{ signal }
+	);
 	document.addEventListener('visibilitychange', wake, { signal });
 	wake();
 }

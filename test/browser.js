@@ -353,16 +353,15 @@ try {
 				.map( entry => entry.name ).filter( url => url.includes( '/demo/assets/' ) ) );
 			assert.equal( files.some( file => file.endsWith( '/DamagedHelmet.gltf' ) ), orbital );
 			assert.equal( files.some( file => file.endsWith( '/moonless_golf_1k.hdr' ) ), orbital );
-			// Locked levels render fixed heights and say so in the menu.
-			assert.deepEqual( await page.$$eval( '#quality option', nodes => nodes.slice( 1 ).map( node => node.textContent ) ),
-				[ 'Low · 360p', 'Medium · 720p', 'High · 720p' ] );
+			// Quality changes the lens only. The canvas keeps every device pixel.
+			assert.equal( await page.$eval( '#quality', node => node.selectedOptions[ 0 ].textContent ), 'Auto · Medium' );
 			await page.select( '#quality', 'low' );
-			await page.waitForFunction( () => document.querySelector( 'canvas' ).height === 360 );
+			await page.waitForFunction( () => document.querySelector( '#stats' ).textContent.includes( '1280×720 · Low' ) );
 			await page.click( '#effect' );
 			await page.waitForSelector( '#effect[aria-pressed="false"]' );
 			await page.select( '#quality', 'auto' );
-			await page.waitForFunction( () => document.querySelector( 'canvas' ).width === 1280 );
-			assert.equal( await page.$eval( '#quality', node => node.selectedOptions[ 0 ].textContent ), 'Auto · 720p' );
+			await page.waitForFunction( () => document.querySelector( '#quality' ).selectedOptions[ 0 ].textContent === 'Auto · Low' );
+			assert.equal( await page.$eval( 'canvas', node => node.width ), 1280 );
 			console.log( backend, name, 'reduced motion, quality and aperture controls' );
 
 		}

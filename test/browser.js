@@ -324,7 +324,7 @@ try {
 		assert.ok( image.length > 80000, 'portrait image must include rendered content' );
 		console.log( gl ? 'WebGL2' : 'WebGPU', { initial, low, medium, high, portrait: [ w, h ] } );
 		// The interactive reel uses the same package and quality controller.
-		await page.setViewport( { width: 640, height: 360, deviceScaleFactor: 1 } );
+		await page.setViewport( { width: 640, height: 360, deviceScaleFactor: 2 } );
 		await page.emulateMediaFeatures( [ { name: 'prefers-reduced-motion', value: 'reduce' } ] );
 		for ( const name of [ 'tidal', 'meridian', 'orbital', 'afterglow' ] ) {
 
@@ -353,12 +353,16 @@ try {
 				.map( entry => entry.name ).filter( url => url.includes( '/demo/assets/' ) ) );
 			assert.equal( files.some( file => file.endsWith( '/DamagedHelmet.gltf' ) ), orbital );
 			assert.equal( files.some( file => file.endsWith( '/moonless_golf_1k.hdr' ) ), orbital );
+			// Locked levels render fixed heights and say so in the menu.
+			assert.deepEqual( await page.$$eval( '#quality option', nodes => nodes.slice( 1 ).map( node => node.textContent ) ),
+				[ 'Low · 360p', 'Medium · 720p', 'High · 720p' ] );
 			await page.select( '#quality', 'low' );
-			await page.waitForFunction( () => document.querySelector( 'canvas' ).width === 409 );
+			await page.waitForFunction( () => document.querySelector( 'canvas' ).height === 360 );
 			await page.click( '#effect' );
 			await page.waitForSelector( '#effect[aria-pressed="false"]' );
 			await page.select( '#quality', 'auto' );
-			await page.waitForFunction( () => document.querySelector( 'canvas' ).width === 640 );
+			await page.waitForFunction( () => document.querySelector( 'canvas' ).width === 1280 );
+			assert.equal( await page.$eval( '#quality', node => node.selectedOptions[ 0 ].textContent ), 'Auto · 720p' );
 			console.log( backend, name, 'reduced motion, quality and aperture controls' );
 
 		}

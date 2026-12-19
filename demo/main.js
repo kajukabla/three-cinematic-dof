@@ -127,15 +127,31 @@ async function start() {
 	canvas.dataset.backend = api;
 	canvas.dataset.scene = name;
 	const quality = new LensQuality(30);
-	function size() {
-		const width = Math.max(4, Math.min(innerWidth, (innerHeight * 16) / 9));
-		quality.reset(mode.value, width, (width * 9) / 16, devicePixelRatio);
-		quality.applyTo(renderer);
-	}
+	// The display canvas takes the new size only when a frame is presented.
+	const buffer = renderer.domElement;
 	const { draw, lens, duration, focusRange } = await scenes[name](renderer);
 	if (signal.aborted) return;
+	// Locked levels render at fixed heights so the difference is visible. High
+	// uses every device pixel up to 2160 rows. Auto adapts up to 1080 rows.
+	const heights = { low: 360, medium: 720, high: 2160 };
+	function size() {
+		const width = Math.max(4, Math.min(innerWidth, (innerHeight * 16) / 9)),
+			height = (width * 9) / 16,
+			native = Math.min(height * devicePixelRatio, 2160);
+		// Three floors the scaled size. Nudge so whole rows survive rounding.
+		const rows = level => Math.floor(Math.min(heights[level], native) + 1e-6);
+		// A locked mode never adapts, so Auto's sizes are unused there.
+		quality.reset(mode.value === 'auto' ? 'auto' : 'high', width, height, devicePixelRatio);
+		// Reserve bands for the tallest level so switching does not compile shaders.
+		lens.layoutHeight = Math.max(1080, Math.ceil(native));
+		if (mode.value === 'auto') quality.applyTo(renderer);
+		else renderer.setDrawingBufferSize(width, height, (rows(mode.value) + 1e-3) / height);
+		for (const option of mode.options) {
+			const shown = option.value === 'auto' ? mode.value === 'auto' && buffer.height : rows(option.value);
+			option.textContent = option.value[0].toUpperCase() + option.value.slice(1) + (shown ? ' · ' + shown + 'p' : '');
+		}
+	}
 	size();
-	lens.layoutHeight = 1080;
 	focusSlider.min = focusRange[0];
 	focusSlider.max = focusRange[1];
 	let manualFocus = null;
@@ -156,11 +172,11 @@ async function start() {
 		stats.textContent =
 			api +
 			' · ' +
-			canvas.width +
+			buffer.width +
 			'×' +
-			canvas.height +
+			buffer.height +
 			' · ' +
-			(playing ? (fps ? fps + ' fps' : 'Starting') : 'Paused');
+			(playing ? (fps ? fps + ' fps' : 'Measuring') : 'Paused');
 	}
 	function wake() {
 		previous = frames = total = 0;
@@ -175,7 +191,12 @@ async function start() {
 		if (devicePixelRatio !== quality.dpr) size();
 		if (dt >= 1000) quality.restart();
 		if (playing && dt > 0 && dt < 1000) {
-			if (effect.getAttribute('aria-pressed') === 'true' && quality.sample(dt)) quality.applyTo(renderer);
+			if (effect.getAttribute('aria-pressed') === 'true' && quality.sample(dt)) {
+				quality.applyTo(renderer);
+				mode.options[0].textContent = 'Auto · ' + buffer.height + 'p';
+				fps = 0;
+				label();
+			}
 			elapsed += Math.min(dt, 200);
 			total += dt;
 			frames++;
@@ -226,6 +247,7 @@ async function start() {
 	};
 	mode.onchange = () => {
 		size();
+		fps = 0;
 		label();
 		wake();
 	};

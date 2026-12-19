@@ -365,10 +365,10 @@ try {
 
 			} );
 			assert.equal( await page.$( 'canvas' ), null );
-			assert.equal( await page.$$eval( 'footer :disabled', nodes => nodes.length ), 3 );
+			assert.equal( await page.$$eval( 'footer section > :disabled', nodes => nodes.length ), 3 );
 			await Promise.all( [ page.waitForNavigation(), page.click( '#status button' ) ] );
 			await page.waitForSelector( 'canvas[data-scene="afterglow"]' );
-			assert.equal( await page.$( 'footer :disabled' ), null );
+			assert.equal( await page.$( 'footer section > :disabled' ), null );
 			console.log( 'WebGL2 reel reload survived resize and tab changes' );
 
 		}

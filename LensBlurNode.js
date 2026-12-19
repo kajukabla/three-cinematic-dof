@@ -167,7 +167,7 @@ const _passMaterial = ( name, node, outputs = null ) => {
  * `1 / ( 1 + luma )`; squared here where a light must not be continued behind an object).
  *
  * @augments Node
- * @example import { lensBlur } from 'cine-dof-three';
+ * @example import { lensBlur } from 'three-cinematic-dof';
  */
 class LensBlurNode extends Node {
 

@@ -1,6 +1,6 @@
 import * as T from 'three/webgpu';
 import { texture, uniform } from 'three/tsl';
-import { lensBlur } from 'cine-dof-three';
+import { lensBlur } from 'three-cinematic-dof';
 
 // Translate a small HDR highlight across cell boundaries on a constant background.
 // Work in linear light. Measure the image relative to its translated center.

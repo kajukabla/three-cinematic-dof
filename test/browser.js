@@ -336,6 +336,17 @@ try {
 			await page.evaluate( () => new Promise( resolve => requestAnimationFrame( () => requestAnimationFrame( () => resolve() ) ) ) );
 			const center = await page.screenshot( { clip: { x: 152, y: 110, width: 336, height: 140 } } );
 			assert.ok( center.length > 2000, name + ' must present a picture before pressing Play' );
+			const distance = () => page.$eval( '#focus', slider => slider.valueAsNumber );
+			const automatic = await distance();
+			await page.focus( '#focus' );
+			await page.keyboard.press( 'Home' );
+			await page.waitForSelector( '#autofocus[aria-pressed="false"]' );
+			assert.ok( await distance() < automatic );
+			await page.evaluate( () => new Promise( resolve => requestAnimationFrame( () => requestAnimationFrame( () => resolve() ) ) ) );
+			const manual = await page.screenshot( { clip: { x: 152, y: 110, width: 336, height: 140 } } );
+			assert.ok( ! Buffer.from( center ).equals( manual ), name + ' must refocus while paused' );
+			await page.click( '#autofocus' );
+			await page.waitForFunction( value => document.querySelector( '#focus' ).valueAsNumber === value, {}, automatic );
 			const orbital = name === 'orbital';
 			assert.equal( await page.$eval( '#credits', el => ! el.hidden ), orbital );
 			const files = await page.evaluate( () => performance.getEntriesByType( 'resource' )
@@ -401,10 +412,10 @@ try {
 
 			} );
 			assert.equal( await page.$( 'canvas' ), null );
-			assert.equal( await page.$$eval( 'footer section > :disabled', nodes => nodes.length ), 3 );
+			assert.equal( await page.$$eval( 'footer section > :disabled, .focus > :disabled', nodes => nodes.length ), 5 );
 			await Promise.all( [ page.waitForNavigation(), page.click( '#status button' ) ] );
 			await page.waitForSelector( 'canvas[data-scene="afterglow"]' );
-			assert.equal( await page.$( 'footer section > :disabled' ), null );
+			assert.equal( await page.$( 'footer section > :disabled, .focus > :disabled' ), null );
 			console.log( 'WebGL2 reel reload survived resize and tab changes' );
 
 		}

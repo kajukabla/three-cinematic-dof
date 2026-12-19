@@ -4,7 +4,7 @@
 		<meta charset="utf-8" />
 		<meta name="viewport" content="width=device-width,initial-scale=1" />
 		<link rel="icon" href="data:," />
-		<title>Cinematic depth of field · Three.js</title>
+		<title>three-cinematic-dof</title>
 		<style>
 			* {
 				box-sizing: border-box;
@@ -124,12 +124,61 @@
 				text-align: center;
 				color: #cad5e6;
 			}
-			@media (max-width: 820px) {
+			.focus {
+				display: flex;
+				align-items: center;
+				gap: 12px;
+				width: clamp(246px, 24vw, 360px);
+				color: #edf1f6;
+				text-shadow: 0 1px 4px black;
+			}
+			#focus {
+				min-width: 0;
+				flex: 1;
+				height: 36px;
+				margin: 0;
+				accent-color: #ffb06b;
+				cursor: pointer;
+			}
+			#autofocus {
+				min-width: 0;
+			}
+			#autofocus[aria-pressed="true"] {
+				color: #ffca93;
+				border-color: #ffb06b80;
+			}
+			.focus :disabled {
+				cursor: default;
+				opacity: 0.45;
+			}
+			@media (max-width: 1140px) {
+				small { display: none; }
+				a, button, select { padding: 9px; }
+				nav { gap: 0; }
+			}
+			@media (max-width: 960px) {
 				footer {
-					flex-direction: column;
-					gap: 14px;
-					padding: 20px 4px;
+					display: grid;
+					grid-template-columns: auto auto;
+					gap: 8px;
+					padding: 12px;
 				}
+				.focus {
+					grid-column: 1 / -1;
+					grid-row: 1;
+					justify-self: center;
+					width: min(330px, 90vw);
+				}
+			}
+			@media (max-width: 620px) {
+				footer {
+					display: flex;
+					flex-direction: column;
+					gap: 6px;
+					padding: 10px 4px max(12px, env(safe-area-inset-bottom));
+				}
+			}
+			@media (max-width: 820px) {
 				header {
 					padding: 16px;
 				}
@@ -138,12 +187,6 @@
 				select {
 					padding: 9px 10px;
 					font-size: 13px;
-				}
-				small {
-					display: none;
-				}
-				nav {
-					gap: 0;
 				}
 				#stats {
 					font-size: 10px;
@@ -162,7 +205,7 @@
 					padding: 8px 12px;
 				}
 				footer {
-					flex-direction: row;
+					display: grid;
 					padding: 6px;
 					gap: 4px;
 				}
@@ -175,6 +218,14 @@
 				button {
 					min-width: 50px;
 				}
+			}
+			@media (max-height: 480px) and (max-width: 530px) {
+				footer { display: flex; }
+			}
+			@media (max-width: 420px) {
+				header { padding: 12px 8px; gap: 4px; }
+				strong { letter-spacing: 0; }
+				#stats { letter-spacing: 0; }
 			}
 			#credits {
 				position: fixed;
@@ -203,14 +254,14 @@
 					"three/webgpu": "/node_modules/three/build/three.webgpu.js",
 					"three/tsl": "/node_modules/three/build/three.tsl.js",
 					"three/addons/": "/node_modules/three/examples/jsm/",
-					"cine-dof-three": "/LensBlurNode.js",
-					"cine-dof-three/quality": "/quality.js"
+					"three-cinematic-dof": "/LensBlurNode.js",
+					"three-cinematic-dof/quality": "/quality.js"
 				}
 			}
 		</script>
 	</head>
 	<body>
-		<header><strong>Lens Blur</strong><output id="stats"></output></header>
+		<header><strong>three-cinematic-dof</strong><output id="stats"></output></header>
 		<details id="credits" hidden>
 			<summary>Model credits</summary>
 			<p><a href="https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/DamagedHelmet">Damaged Helmet</a><br>
@@ -227,6 +278,11 @@
 				<a href="?scene=orbital"><small>03</small>Orbital</a>
 				<a href="?scene=afterglow"><small>04</small>Afterglow</a>
 			</nav>
+			<div class="focus">
+				<label for="focus">Focus</label>
+				<input id="focus" type="range" step="0.001" aria-label="Focus distance" />
+				<button id="autofocus" aria-label="Automatic focus" aria-pressed="true">Auto</button>
+			</div>
 			<section>
 				<button id="motion">Pause</button>
 				<button id="effect" aria-pressed="true">DOF on</button>

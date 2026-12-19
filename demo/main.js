@@ -1,5 +1,5 @@
 import { WebGPURenderer } from 'three/webgpu';
-import { LensQuality } from 'cine-dof-three/quality';
+import { LensQuality } from 'three-cinematic-dof/quality';
 import { tidal } from './tidal.js';
 import { meridian } from './instruments.js';
 import { afterglow } from './afterglow.js';
@@ -14,14 +14,16 @@ const requested = new URLSearchParams(location.search).get('scene');
 const name = Object.hasOwn(scenes, requested) ? requested : 'tidal';
 const link = document.querySelector('nav a[href$="=' + name + '"]');
 link.setAttribute('aria-current', 'page');
-document.title = link.lastChild.textContent + ' · Lens Blur';
+document.title = link.lastChild.textContent + ' · three-cinematic-dof';
 const status = document.querySelector('#status'),
 	stats = document.querySelector('#stats');
 const motion = document.querySelector('#motion'),
 	effect = document.querySelector('#effect'),
+	focusSlider = document.querySelector('#focus'),
+	autoFocus = document.querySelector('#autofocus'),
 	mode = document.querySelector('#quality');
 function setControlsEnabled(enabled) {
-	for (const control of [motion, effect, mode]) control.disabled = !enabled;
+	for (const control of [motion, effect, mode, focusSlider, autoFocus]) control.disabled = !enabled;
 }
 setControlsEnabled(false);
 let playing = !matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -130,10 +132,20 @@ async function start() {
 		quality.reset(mode.value, width, (width * 9) / 16, devicePixelRatio);
 		quality.applyTo(renderer);
 	}
-	const { draw, lens, duration } = await scenes[name](renderer);
+	const { draw, lens, duration, focusRange } = await scenes[name](renderer);
 	if (signal.aborted) return;
 	size();
 	lens.layoutHeight = 1080;
+	focusSlider.min = focusRange[0];
+	focusSlider.max = focusRange[1];
+	let manualFocus = null;
+	function setFocus(value) {
+		manualFocus = value;
+		autoFocus.setAttribute('aria-pressed', String(value === null));
+		if (!playing) wake();
+	}
+	focusSlider.oninput = () => setFocus(focusSlider.valueAsNumber);
+	autoFocus.onclick = () => setFocus(manualFocus === null ? focusSlider.valueAsNumber : null);
 	const stop = lens.fStop.value;
 	let previous = 0,
 		elapsed = playing ? 0 : duration * 0.36,
@@ -177,7 +189,8 @@ async function start() {
 		// Orbit only in one direction. Ease the fixed-camera subjects across the ends.
 		const phase = name === 'orbital' ? cycle % 1 : 1 - Math.abs(1 - (cycle % 2));
 		try {
-			draw(phase, elapsed);
+			draw(phase, elapsed, manualFocus);
+			if (manualFocus === null) focusSlider.valueAsNumber = lens.focusDistance.value;
 			present();
 		} catch (error) {
 			stopScene('Unable to draw the scene. Reload to retry.');
@@ -207,6 +220,7 @@ async function start() {
 		const enabled = effect.getAttribute('aria-pressed') !== 'true';
 		effect.setAttribute('aria-pressed', String(enabled));
 		effect.textContent = enabled ? 'DOF on' : 'DOF off';
+		focusSlider.disabled = autoFocus.disabled = !enabled;
 		lens.fStop.value = enabled ? stop : 100000;
 		wake();
 	};

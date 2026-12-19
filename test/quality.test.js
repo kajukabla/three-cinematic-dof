@@ -2,8 +2,8 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { DataTexture, PerspectiveCamera } from 'three/webgpu';
 import { texture, float } from 'three/tsl';
-import { lensBlur } from 'cine-dof-three';
-import { LensQuality } from 'cine-dof-three/quality';
+import { lensBlur } from 'three-cinematic-dof';
+import { LensQuality } from 'three-cinematic-dof/quality';
 
 function run( q, rate, seconds ) {
 

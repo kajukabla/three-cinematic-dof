@@ -1,7 +1,7 @@
 import * as THREE from 'three/webgpu';
 import { pass, renderOutput } from 'three/tsl';
-import { lensBlur } from 'cine-dof-three';
-import { LensQuality } from 'cine-dof-three/quality';
+import { lensBlur } from 'three-cinematic-dof';
+import { LensQuality } from 'three-cinematic-dof/quality';
 import { buildScene } from './scene.js';
 import { fxaa } from 'three/addons/tsl/display/FXAANode.js';
 

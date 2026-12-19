@@ -1,7 +1,7 @@
 import * as T from 'three/webgpu';
 import { abs, attribute, cameraProjectionMatrix, cos as nodeCos, log2, max, modelViewMatrix, pass, positionGeometry, screenSize, sin as nodeSin, smoothstep, sqrt, texture, uniform, uv, varying, vec2, vec3, vec4 } from 'three/tsl';
 import { bloom } from 'three/addons/tsl/display/BloomNode.js';
-import { lensBlur } from 'cine-dof-three';
+import { lensBlur } from 'three-cinematic-dof';
 
 const { sin, cos, PI } = Math;
 const turn = PI * 2;
@@ -444,7 +444,7 @@ export function meridian( renderer ) {
 
 	// Keep the displays moving at 20 Hz while the lens and dust run every frame.
 	let painted = -Infinity;
-	function draw( phase, elapsed ) {
+	function draw( phase, elapsed, manualFocus ) {
 
 		const t = phase * turn * 179 / 480;
 		if ( elapsed - painted >= 50 ) {
@@ -455,10 +455,10 @@ export function meridian( renderer ) {
 
 		}
 		dust.time.value = t;
-		lens.focusDistance.value = T.MathUtils.lerp( nearFocus, farFocus, 0.5 - 0.5 * cos( phase * PI ) );
+		lens.focusDistance.value = manualFocus ?? (T.MathUtils.lerp( nearFocus, farFocus, 0.5 - 0.5 * cos( phase * PI ) ));
 		pipeline.render();
 
 	}
-	return { draw, lens, duration: 5000 };
+	return { draw, lens, focusRange: [nearFocus, farFocus], duration: 5000 };
 
 }

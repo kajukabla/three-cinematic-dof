@@ -1,10 +1,10 @@
 {
-  "name": "cine-dof-three",
-  "version": "0.1.0-rc.10",
+  "name": "three-cinematic-dof",
+  "version": "0.1.0-rc.11",
   "description": "Depth of field (DOF), rack focus and aperture bokeh for three.js WebGPURenderer and TSL.",
   "private": true,
   "license": "MIT",
-  "homepage": "https://cine-dof-demo-e04831db44.aaronglemke.workers.dev/24b0e1b7054514dd7d3cdd68ebf72a2518ce64cd/",
+  "homepage": "https://dof.aaronglemke.workers.dev/lB5YaSYY8znR4jDG",
   "author": "kajukabla",
   "keywords": ["three", "threejs", "tsl", "webgpu", "webgl2", "depth-of-field", "dof", "bokeh", "rack-focus"],
   "publishConfig": { "tag": "next" },

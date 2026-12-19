@@ -1,7 +1,7 @@
 import * as T from 'three/webgpu';
 import { pass } from 'three/tsl';
 import { bloom } from 'three/addons/tsl/display/BloomNode.js';
-import { lensBlur } from 'cine-dof-three';
+import { lensBlur } from 'three-cinematic-dof';
 
 const { sin, cos, PI, exp } = Math;
 const tau = PI * 2;
@@ -59,7 +59,7 @@ export function tidal(renderer) {
 		color = new T.Color(),
 		white = new T.Color(1, 1, 1);
 	const ease = (x) => 0.5 - 0.5 * cos(PI * Math.max(0, Math.min(1, x)));
-	function draw(t) {
+	function draw(t, elapsed, manualFocus) {
 		const a = t * tau;
 		for (let k = 0; k < beads.length; k++) {
 			const b = beads[k],
@@ -91,8 +91,8 @@ export function tidal(renderer) {
 			);
 		}
 		dots.instanceMatrix.needsUpdate = dots.instanceColor.needsUpdate = true;
-		lens.focusDistance.value = 2.3 + 2.38 * ease((t - 0.06) / 0.45) - 2.32 * ease((t - 0.55) / 0.43);
+		lens.focusDistance.value = manualFocus ?? (2.3 + 2.38 * ease((t - 0.06) / 0.45) - 2.32 * ease((t - 0.55) / 0.43));
 		fx.render();
 	}
-	return { draw, lens, duration: 10000 };
+	return { draw, lens, focusRange: [1.9, 5.1], duration: 10000 };
 }

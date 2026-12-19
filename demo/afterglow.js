@@ -14,7 +14,7 @@ import {
 	vec3
 } from 'three/tsl';
 import { bloom } from 'three/addons/tsl/display/BloomNode.js';
-import { lensBlur } from 'cine-dof-three';
+import { lensBlur } from 'three-cinematic-dof';
 
 const { sin, cos, PI } = Math,
 	TAU = PI * 2;
@@ -165,9 +165,9 @@ export function afterglow(renderer) {
 	scene.add(dust);
 	camera.position.set(-0.19 + 0.37 * pose, 1.04 + 0.09 * cos(a), 2.93 - 0.24 * pose);
 	camera.lookAt(0, 0.46, -0.07);
-	function draw(t) {
+	function draw(t, elapsed, manualFocus) {
 		time.value = t;
-		lens.focusDistance.value = 2.74 + 0.46 * ease(t);
+		lens.focusDistance.value = manualFocus ?? (2.74 + 0.46 * ease(t));
 		for (const [i, d] of sparks.entries()) {
 			const r = d.radius,
 				w = d.phase + 3.4 * t;
@@ -182,5 +182,5 @@ export function afterglow(renderer) {
 		dust.instanceMatrix.needsUpdate = dust.instanceColor.needsUpdate = true;
 		pipe.render();
 	}
-	return { draw, lens, duration: 25000 / 3 };
+	return { draw, lens, focusRange: [2.5, 3.5], duration: 25000 / 3 };
 }
